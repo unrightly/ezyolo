@@ -181,5 +181,9 @@ sympy==1.13.1             # torch 2.5.1 硬约束
 
 ## License
 
-未指定。使用前请确认第三方组件许可：ultralytics 系列（v8/v10/v11/v12/v26）为
-AGPL-3.0，v5/v9 为 GPL-3.0。闭源商用或做 SaaS 前请先确认合规。
+本项目自身代码采用 [Apache License 2.0](LICENSE) · Copyright 2026 unrightly。
+
+**第三方组件**：运行时通过 pip 安装的 ultralytics 系列，v8 / v10 / v11 / v12 / v26 为
+**AGPL-3.0**，v5 / v9 为 **GPL-3.0**。本仓库不包含、也不分发这些代码，
+但当你把它与 AGPL 组件组合部署（尤其对外提供网络服务）时，AGPL 的网络分发条款会被触发。
+商用或做 SaaS 前请自行确认合规。
