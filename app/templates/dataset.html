@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据集 · YOLO 工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">YOLO <span>数据集</span></div>
+  <nav class="nav">
+    <a href="/">标注</a>
+    <a href="/models">模型库</a>
+    <a href="/train">训练</a>
+    <a href="/dataset" class="active">数据集</a>
+    <a href="/infer">推理</a>
+  </nav>
+  <div class="spacer"></div>
+  <div id="machineTag"></div>
+</header>
+
+<main id="dsMain">
+  <div class="dsTop">
+    <select id="dsSel"></select>
+    <button id="btnReload">刷新统计</button>
+    <button id="btnScan" class="primary">开始体检</button>
+    <span id="scanStatus" class="tip" style="margin:0"></span>
+  </div>
+
+  <div class="metrics" id="statCards"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="cap">类别分布（实例数）</div>
+      <canvas class="chart" id="cvClass" style="height:210px"></canvas>
+    </div>
+    <div class="card">
+      <div class="cap">框尺寸分布（归一化 宽 × 高）</div>
+      <canvas class="chart" id="cvSize" style="height:210px"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="cap">尺寸建议 <span id="sizeAdvice" style="font-weight:400"></span></div>
+    <div id="adviceBody" class="info" style="padding:0 10px 12px">—</div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="cap">体检报告 <span id="scanSummary" style="font-weight:400"></span></div>
+    <div id="scanBody" style="padding:4px 10px 12px">
+      <div class="info">点「开始体检」检查：有图无标签、空标签、类别越界、坐标越界、超小框、极端长宽比、重复图、损坏图。</div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/dataset.js"></script>
+</body>
+</html>

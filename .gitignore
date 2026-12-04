@@ -1,0 +1,36 @@
+# ---- Python ----
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# ---- local data: never commit ----
+tools/
+wheels/
+weights/
+datasets/
+runs/
+.trash/
+requirements.lock
+*.pt
+*.onnx
+*.engine
+*.log
+
+# ---- machine-specific config ----
+configs/machine.json
+
+# ---- generated dataset descriptors ----
+# gen_smoke_dataset.py regenerates these with absolute paths
+configs/datasets/*.yaml
+
+# ---- build artifacts ----
+dist/
+_pack_stage/
+*.zip
+
+# ---- OS / editor ----
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

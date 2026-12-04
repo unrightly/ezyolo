@@ -1,0 +1,108 @@
+{
+  "note": "下载地址于 2026-12-03 实测可用；sources 按顺序回退，全部 200 才算通。参数量为官方标称值，实际以 model.info() 为准。",
+  "sources_order": ["hf-mirror", "ghproxy", "gh-proxy"],
+  "families": {
+    "yolo26": {
+      "label": "YOLO26",
+      "license": "AGPL-3.0",
+      "task": "detect",
+      "sizes": ["n", "s", "m", "l", "x"],
+      "default_size": "s",
+      "file": "yolo26{s}.pt",
+      "params_m": {"n": 2.4, "s": 9.5, "m": 20.4, "l": 24.8, "x": 55.7},
+      "note": "NMS-free 端到端，部署最省事；训练策略与 v11 略有差异",
+      "sources": [
+        "https://hf-mirror.com/Ultralytics/YOLO26/resolve/main/yolo26{s}.pt",
+        "https://ghproxy.net/https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo26{s}.pt",
+        "https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo26{s}.pt"
+      ]
+    },
+    "yolo11": {
+      "label": "YOLO11",
+      "license": "AGPL-3.0",
+      "task": "detect",
+      "sizes": ["n", "s", "m", "l", "x"],
+      "default_size": "s",
+      "file": "yolo11{s}.pt",
+      "params_m": {"n": 2.6, "s": 9.4, "m": 20.1, "l": 25.3, "x": 56.9},
+      "note": "默认推荐，精度/速度/生态平衡最好",
+      "sources": [
+        "https://hf-mirror.com/Ultralytics/YOLO11/resolve/main/yolo11{s}.pt",
+        "https://ghproxy.net/https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11{s}.pt",
+        "https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11{s}.pt"
+      ]
+    },
+    "yolov8": {
+      "label": "YOLOv8",
+      "license": "AGPL-3.0",
+      "task": "detect",
+      "sizes": ["n", "s", "m", "l", "x"],
+      "default_size": "s",
+      "file": "yolov8{s}.pt",
+      "params_m": {"n": 3.2, "s": 11.2, "m": 25.9, "l": 43.7, "x": 68.2},
+      "note": "最成熟，踩坑资料最多；老项目迁移首选",
+      "sources": [
+        "https://hf-mirror.com/Ultralytics/YOLOv8/resolve/main/yolov8{s}.pt",
+        "https://ghproxy.net/https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov8{s}.pt",
+        "https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov8{s}.pt"
+      ]
+    },
+    "yolov10": {
+      "label": "YOLOv10",
+      "license": "AGPL-3.0",
+      "task": "detect",
+      "sizes": ["n", "s", "m", "b", "l", "x"],
+      "default_size": "s",
+      "file": "yolov10{s}.pt",
+      "params_m": {"n": 2.3, "s": 7.2, "m": 15.4, "b": 19.1, "l": 24.4, "x": 29.5},
+      "note": "端到端无 NMS；注意它比其他族多一个 b 档",
+      "sources": [
+        "https://ghproxy.net/https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov10{s}.pt",
+        "https://ghproxy.net/https://github.com/THU-MIG/yolov10/releases/download/v1.1/yolov10{s}.pt",
+        "https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov10{s}.pt"
+      ]
+    },
+    "yolov9": {
+      "label": "YOLOv9",
+      "license": "GPL-3.0",
+      "task": "detect",
+      "sizes": ["t", "s", "m", "c", "e"],
+      "default_size": "s",
+      "file": "yolov9{s}.pt",
+      "params_m": {"t": 2.0, "s": 7.1, "m": 20.0, "c": 25.3, "e": 57.3},
+      "note": "尺寸档是 t/s/m/c/e，不是 n/s/m/l/x",
+      "sources": [
+        "https://ghproxy.net/https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov9{s}.pt",
+        "https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov9{s}.pt"
+      ]
+    },
+    "yolo12": {
+      "label": "YOLO12",
+      "license": "AGPL-3.0",
+      "task": "detect",
+      "sizes": ["n", "s", "m", "l", "x"],
+      "default_size": "s",
+      "file": "yolo12{s}.pt",
+      "params_m": {"n": 2.6, "s": 9.3, "m": 20.2, "l": 26.4, "x": 59.1},
+      "note": "注意力为主；在 Pascal(sm_61) 上速度明显偏慢，老卡不建议",
+      "sources": [
+        "https://ghproxy.net/https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo12{s}.pt",
+        "https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo12{s}.pt"
+      ]
+    },
+    "yolov5": {
+      "label": "YOLOv5 (ultralytics 兼容版)",
+      "license": "GPL-3.0",
+      "task": "detect",
+      "sizes": ["n", "s", "m", "l", "x"],
+      "default_size": "s",
+      "file": "yolov5{s}u.pt",
+      "params_m": {"n": 2.6, "s": 9.1, "m": 25.1, "l": 53.2, "x": 97.2},
+      "note": "带 u 后缀才是 ultralytics 能直接训练的权重；原版 yolov5s.pt 需独立仓库",
+      "sources": [
+        "https://ghproxy.net/https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov5{s}u.pt",
+        "https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.2.0/yolov5{s}u.pt"
+      ]
+    }
+  }
+}

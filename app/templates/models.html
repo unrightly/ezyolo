@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型库 · YOLO 工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">YOLO <span>模型库</span></div>
+  <nav class="nav">
+    <a href="/">标注</a>
+    <a href="/models" class="active">模型库</a>
+    <a href="/train">训练</a>
+    <a href="/dataset">数据集</a>
+    <a href="/infer">推理</a>
+  </nav>
+  <div class="spacer"></div>
+  <div id="machineTag"></div>
+</header>
+
+<main id="modelsMain">
+  <div class="hintBox" id="tipBox">
+    点尺寸下载对应预训练权重。下载顺序：hf-mirror → ghproxy → gh-proxy，前一个失败自动换下一个。
+    下完会自动用 ultralytics 加载一次，权重坏了当场就能看出来。
+  </div>
+  <div id="famGrid"></div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="head"><span class="ttl">导入本地权重</span></div>
+    <div class="note">自己训练的、剪枝后的、别人给的 .pt 都可以放进来，会自动校验并读取类别数。</div>
+    <div class="dropZone" id="dropPt">把 .pt 文件拖到这里（或点击选择）</div>
+    <input type="file" id="ptInput" accept=".pt" style="display:none">
+    <div id="ptInfo" class="info" style="margin-top:8px"></div>
+  </div>
+</main>
+
+<script src="/static/models.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>训练 · YOLO 工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">YOLO <span>训练</span></div>
+  <nav class="nav">
+    <a href="/">标注</a>
+    <a href="/models">模型库</a>
+    <a href="/train" class="active">训练</a>
+    <a href="/dataset">数据集</a>
+    <a href="/infer">推理</a>
+  </nav>
+  <div class="spacer"></div>
+  <div id="machineTag"></div>
+</header>
+
+<main id="trainLayout">
+  <aside id="cfgPane">
+    <div class="hintBox" id="memHint">显存提示加载中…</div>
+
+    <div class="field">
+      <label>权重</label>
+      <select id="fModel"></select>
+    </div>
+    <div class="field">
+      <label>数据集</label>
+      <select id="fData"></select>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>imgsz</label>
+        <select id="fImgsz">
+          <option>416</option><option>512</option>
+          <option>640</option><option>768</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>batch</label>
+        <select id="fBatch"></select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>epochs</label>
+        <input id="fEpochs" type="number" value="100" min="1">
+      </div>
+      <div class="field">
+        <label>patience</label>
+        <input id="fPatience" type="number" value="20" min="0">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>workers</label>
+        <input id="fWorkers" type="number" value="2" min="0" max="32">
+      </div>
+      <div class="field">
+        <label>device</label>
+        <input id="fDevice" value="0">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>运行名（留空自动）</label>
+      <input id="fName" placeholder="train_自动时间戳">
+    </div>
+
+    <div class="runBtns">
+      <button id="btnStart" class="primary">开始训练</button>
+      <button id="btnStop" disabled>停止</button>
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:var(--fg-dim);line-height:1.7">
+      batch 选「自动(-1)」由 ultralytics 按显存自己算，换机器最省心。
+    </div>
+  </aside>
+
+  <section id="runPane">
+    <div class="metrics">
+      <div class="metric"><div class="k">状态</div><div class="v" id="mState">空闲</div></div>
+      <div class="metric"><div class="k">Epoch</div><div class="v" id="mEpoch">—</div></div>
+      <div class="metric"><div class="k">mAP50</div><div class="v blue" id="mMap50">—</div></div>
+      <div class="metric"><div class="k">mAP50-95</div><div class="v blue" id="mMap95">—</div></div>
+      <div class="metric"><div class="k">box_loss</div><div class="v" id="mBox">—</div></div>
+    </div>
+
+    <div class="chartWrap">
+      <div class="cap">
+        <span>精度</span>
+        <span class="legend">
+          <span><i style="background:#58a6ff"></i>mAP50</span>
+          <span><i style="background:#2ea043"></i>mAP50-95</span>
+        </span>
+      </div>
+      <canvas class="chart" id="chartMap"></canvas>
+    </div>
+
+    <div class="chartWrap">
+      <div class="cap">
+        <span>损失</span>
+        <span class="legend">
+          <span><i style="background:#d29922"></i>box</span>
+          <span><i style="background:#f85149"></i>cls</span>
+          <span><i style="background:#8b949e"></i>dfl</span>
+        </span>
+      </div>
+      <canvas class="chart" id="chartLoss"></canvas>
+    </div>
+
+    <div class="chartWrap">
+      <div class="cap"><span>日志</span><span id="logPath" style="font-size:10.5px"></span></div>
+      <div id="logBox">—</div>
+    </div>
+
+    <div class="chartWrap">
+      <div class="cap"><span>历史运行</span><span style="font-size:10.5px">runs/</span></div>
+      <table class="runs" id="runsTable">
+        <thead><tr>
+          <th>运行</th><th>epochs</th><th>best mAP50</th><th>@epoch</th><th>last</th><th>权重</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="/static/train.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOLO 标注工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">YOLO <span>标注工作台</span></div>
+  <nav class="nav">
+    <a href="/" class="active">标注</a>
+    <a href="/models">模型库</a>
+    <a href="/train">训练</a>
+    <a href="/dataset">数据集</a>
+    <a href="/infer">推理</a>
+  </nav>
+  <select id="dsSelect"></select>
+  <select id="splitSelect"></select>
+  <button id="btnAdd" class="primary" title="上传或从文件夹导入图片">＋ 素材</button>
+  <button id="btnNewDs" title="新建 / 删除数据集">数据集管理</button>
+  <div class="filters">
+    <button data-filter="all" class="active">全部</button>
+    <button data-filter="unlabeled">未标注</button>
+    <button data-filter="labeled">已标注</button>
+    <button data-filter="invalid">异常</button>
+  </div>
+  <div class="spacer"></div>
+  <div id="machineTag"></div>
+  <div id="hint">1-9 选类 · Del 删框 · Ctrl+Z 撤销 · A/D 翻页 · C 复制上张 · H 隐藏 · 滚轮缩放</div>
+</header>
+
+<main>
+  <aside id="listPane">
+    <div id="listMeta">加载中…</div>
+    <div id="thumbs"></div>
+  </aside>
+
+  <section id="canvasWrap">
+    <canvas id="cv"></canvas>
+    <div id="emptyHint">点击左侧缩略图开始标注</div>
+    <div id="zoomTag">100%</div>
+  </section>
+
+  <aside id="rightPane">
+    <div class="section">
+      <h3>类别 <span id="ncTag"></span></h3>
+      <div id="classList"></div>
+      <button id="editClasses">编辑类别…</button>
+    </div>
+
+    <div class="section">
+      <h3>本图标注 <span id="boxCount">0</span></h3>
+      <div id="boxList"></div>
+    </div>
+
+    <div class="section">
+      <h3>模型预标注</h3>
+      <select id="preModel" style="width:100%;margin-bottom:7px"></select>
+      <label class="chk" style="font-size:11.5px">
+        conf
+        <input id="preConf" type="range" min="0.05" max="0.9" step="0.05" value="0.25">
+        <span id="preConfV" style="color:var(--blue);min-width:28px;text-align:right">0.25</span>
+      </label>
+      <button id="btnPreOne">预标注本图（可再调整）</button>
+      <button id="btnPreAll">批量预标注（只处理没标的）</button>
+      <label class="chk" style="font-size:11px;margin-top:4px">
+        <input type="checkbox" id="preOverwrite"> 连已标注的也覆盖
+      </label>
+      <div id="preInfo" style="font-size:11px;color:var(--fg-dim);margin-top:5px;line-height:1.5"></div>
+    </div>
+
+    <div class="section">
+      <h3>操作</h3>
+      <button id="btnSave">保存 (Ctrl+S)</button>
+      <button id="btnCopy">复制上一张 (C)</button>
+      <button id="btnHide">隐藏标注 (H)</button>
+      <button id="btnFit">适应窗口</button>
+      <button id="btnClear" class="danger">清空本图</button>
+    </div>
+  </aside>
+</main>
+
+<footer id="statusbar"></footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

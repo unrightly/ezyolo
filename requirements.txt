@@ -1,0 +1,18 @@
+# Runtime deps (torch / torchvision are installed separately by setup.bat,
+# because the correct wheel depends on the GPU compute capability).
+ultralytics==8.4.226
+flask>=3.0
+pyyaml>=6.0
+opencv-python>=4.9
+numpy<2.3
+tqdm>=4.66
+pillow>=10.0
+requests>=2.31
+
+# --- ONNX export ---
+# Versions are pinned to stay compatible with torch 2.5.1, which requires
+# sympy==1.13.1. Newer onnx/onnxslim bump sympy to >=1.13.3 and break torch.
+onnx==1.17.0
+onnxslim==0.1.44
+onnxruntime>=1.18
+sympy==1.13.1

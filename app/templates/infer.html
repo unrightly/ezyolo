@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>推理 · YOLO 工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">YOLO <span>推理试跑</span></div>
+  <nav class="nav">
+    <a href="/">标注</a>
+    <a href="/models">模型库</a>
+    <a href="/train">训练</a>
+    <a href="/dataset">数据集</a>
+    <a href="/infer" class="active">推理</a>
+  </nav>
+  <div class="spacer"></div>
+  <div id="machineTag"></div>
+</header>
+
+<main id="inferLayout">
+  <aside id="inferCfg">
+    <div class="field">
+      <label>权重</label>
+      <select id="fModel"></select>
+    </div>
+    <div class="field">
+      <label>imgsz</label>
+      <select id="fImgsz">
+        <option>416</option><option>512</option><option>640</option><option>768</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>conf <span id="vConf" style="color:var(--blue)"></span></label>
+      <input id="fConf" type="range" min="0.01" max="0.95" step="0.01" value="0.25">
+    </div>
+    <div class="field">
+      <label>iou <span id="vIou" style="color:var(--blue)"></span></label>
+      <input id="fIou" type="range" min="0.05" max="0.95" step="0.01" value="0.45">
+    </div>
+
+    <div class="dropZone" id="dropImg">拖图片到这里<br><span class="tip">或点击选择</span></div>
+    <input type="file" id="fileImg" accept="image/*" style="display:none">
+
+    <div class="metrics" style="margin-top:12px;gap:8px">
+      <div class="metric" style="min-width:0;flex:1"><div class="k">检出</div><div class="v" id="mCount">—</div></div>
+      <div class="metric" style="min-width:0;flex:1"><div class="k">耗时</div><div class="v" id="mMs">—</div></div>
+    </div>
+
+    <div class="chartWrap">
+      <div class="cap">按类别</div>
+      <div id="classCounts" class="info">—</div>
+    </div>
+
+    <div class="chartWrap">
+      <div class="cap">检出明细</div>
+      <div id="detList" class="scanList" style="max-height:240px">—</div>
+    </div>
+
+    <div class="chartWrap">
+      <div class="cap">导出 ONNX</div>
+      <div class="row2" style="gap:6px;margin-bottom:6px">
+        <div class="field" style="margin-bottom:0">
+          <label>opset</label>
+          <select id="fOpset"><option>12</option><option>13</option><option>17</option></select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>精度</label>
+          <select id="fHalf"><option value="0">fp32</option><option value="1">fp16（需 GPU）</option></select>
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="fSimplify" checked> simplify（折叠冗余算子）</label>
+      <label class="chk"><input type="checkbox" id="fDynamic"> dynamic batch</label>
+      <button id="btnExport" class="primary" style="width:100%;margin-top:9px">
+        导出为 ONNX（用左上 imgsz）
+      </button>
+      <div id="exportOut" class="info" style="margin-top:8px">—</div>
+    </div>
+  </aside>
+
+  <section id="inferView">
+    <canvas id="inferCv"></canvas>
+    <div id="inferHint">上传一张图片开始</div>
+  </section>
+</main>
+
+<script src="/static/infer.js"></script>
+</body>
+</html>
