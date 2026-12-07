@@ -736,7 +736,7 @@ $('editClasses').onclick = () => {
   </div>`;
   document.body.appendChild(bg);
   bg.querySelector('#clsText').value = S.classes.join('\n');
-  bg.querySelector('#mCancel').onclick = () => bg.remove();
+  bg.querySelector('#mCancel').onclick = () => dismissModal(bg);
   bg.querySelector('#mSave').onclick = async () => {
     const names = bg.querySelector('#clsText').value
       .split('\n').map(s => s.trim()).filter(Boolean);
@@ -746,7 +746,7 @@ $('editClasses').onclick = () => {
       body: JSON.stringify({ ds: S.ds, names }),
     });
     S.classes = names;
-    bg.remove();
+    dismissModal(bg);
     renderClasses();
     await loadImages();
   };
@@ -763,6 +763,17 @@ function mkEl(html) {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
   return t.content.firstElementChild;
+}
+
+/* Modals leave the way they came in: scale + blur down, then unmount.
+   Removing the node immediately would skip the exit entirely. */
+function dismissModal(bg) {
+  if (!bg || bg.dataset.closing) return;
+  bg.dataset.closing = '1';
+  bg.classList.add('closing');
+  const done = () => { if (bg.isConnected) bg.remove(); };
+  bg.addEventListener('animationend', done, { once: true });
+  setTimeout(done, 420);
 }
 
 function fmtSize(n) {
@@ -802,7 +813,7 @@ function openDatasetManager() {
 
   const $q = s => bg.querySelector(s);
   let alive = true;
-  bg.querySelector('[data-close]').onclick = () => { alive = false; bg.remove(); };
+  bg.querySelector('[data-close]').onclick = () => { alive = false; dismissModal(bg); };
 
   async function refreshList() {
     if (!alive) return;
@@ -1007,7 +1018,7 @@ function openImportModal(files) {
   bg.querySelector('h2 span').textContent = S.ds;
 
   const $q = sel => bg.querySelector(sel);
-  bg.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => bg.remove(); });
+  bg.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => dismissModal(bg); });
 
   // tab switching
   bg.querySelectorAll('.tabs button').forEach(b => {
@@ -1077,7 +1088,7 @@ function openImportModal(files) {
       done += CHUNK;
       btn.textContent = `上传中… ${Math.min(done, pendingFiles.length)}/${pendingFiles.length}`;
     }
-    bg.remove();
+    dismissModal(bg);
     S.split = split;
     await loadImages();
     updateStatus(`已导入 ${saved} 张${skipped ? `，跳过 ${skipped} 张（重名或格式不符）` : ''}`);
@@ -1175,7 +1186,7 @@ function openImportModal(files) {
         method: 'POST',
         body: JSON.stringify({ ds: S.ds, split, paths: picked }),
       });
-      bg.remove();
+      dismissModal(bg);
       S.split = split;
       await loadImages();
       updateStatus(`已导入 ${r.copied} 张${r.skipped ? `，跳过 ${r.skipped} 张` : ''}`);
