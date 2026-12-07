@@ -3,6 +3,16 @@
 const $ = id => document.getElementById(id);
 const token = new URLSearchParams(location.search).get('token') || '';
 const COLORS = i => `hsl(${(i * 67 + 12) % 360} 88% 58%)`;
+
+const PAL = { bg: '#08090c', label: '#08090b' };
+function readPalette() {
+  const t = window.ezyoloTheme;
+  if (!t) return;
+  PAL.bg = t.cssVar('--canvas-bg', '#08090c');
+  PAL.label = t.cssVar('--canvas-label-fg', '#08090b');
+}
+readPalette();
+if (window.ezyoloTheme) window.ezyoloTheme.onChange(() => { readPalette(); draw(); });
 const cv = $('inferCv');
 const ctx = cv.getContext('2d');
 
@@ -27,7 +37,7 @@ function draw() {
   cv.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#0b0d10';
+  ctx.fillStyle = PAL.bg;
   ctx.fillRect(0, 0, w, h);
   if (!IMG) return;
 
@@ -54,7 +64,7 @@ function draw() {
     const ly = Math.max(y - 17, 0);
     ctx.fillStyle = col;
     ctx.fillRect(x, ly, tw, 17);
-    ctx.fillStyle = '#08090b';
+    ctx.fillStyle = PAL.label;
     ctx.fillText(label, x + 4, ly + 12);
   });
 }

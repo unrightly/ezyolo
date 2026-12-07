@@ -4,6 +4,9 @@ const $ = id => document.getElementById(id);
 const token = new URLSearchParams(location.search).get('token') || '';
 const COLORS = i => `hsl(${(i * 67 + 12) % 360} 88% 58%)`;
 
+/* charts paint with CSS variables so they follow the theme */
+const V = (n, fb) => (window.ezyoloTheme ? window.ezyoloTheme.cssVar(n, fb) : fb);
+
 async function api(path, opts = {}) {
   const url = new URL(path, location.origin);
   if (token) url.searchParams.set('token', token);
@@ -35,11 +38,11 @@ function drawBars(cv, labels, values) {
   const max = Math.max(...values, 1);
   const bw = iw / values.length;
 
-  ctx.strokeStyle = '#22262e';
+  ctx.strokeStyle = V('--chart-grid', '#22262e');
   for (let i = 0; i <= 4; i++) {
     const y = pad.t + (ih * i) / 4;
     ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
-    ctx.fillStyle = '#6b7482'; ctx.font = '10px sans-serif';
+    ctx.fillStyle = V('--chart-text', '#6b7482'); ctx.font = '10px sans-serif';
     ctx.fillText(String(Math.round(max - (max * i) / 4)), 6, y + 3);
   }
 
@@ -49,11 +52,11 @@ function drawBars(cv, labels, values) {
     const y = pad.t + ih - bh;
     ctx.fillStyle = COLORS(i);
     ctx.fillRect(x, y, bw * 0.64, bh);
-    ctx.fillStyle = '#d7dae0';
+    ctx.fillStyle = V('--chart-value', '#d7dae0');
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(String(v), x + bw * 0.32, y - 3);
-    ctx.fillStyle = '#8b929e';
+    ctx.fillStyle = V('--chart-text', '#8b929e');
     ctx.font = '10.5px sans-serif';
     const t = labels[i].length > 8 ? labels[i].slice(0, 8) + '…' : labels[i];
     ctx.fillText(t, x + bw * 0.32, h - 8);
@@ -66,14 +69,14 @@ function drawScatter(cv, pts) {
   const pad = { l: 42, r: 12, t: 12, b: 26 };
   const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
 
-  ctx.strokeStyle = '#22262e';
+  ctx.strokeStyle = V('--chart-grid', '#22262e');
   for (let i = 0; i <= 4; i++) {
     const y = pad.t + (ih * i) / 4;
     ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
-    ctx.fillStyle = '#6b7482'; ctx.font = '10px sans-serif';
+    ctx.fillStyle = V('--chart-text', '#6b7482'); ctx.font = '10px sans-serif';
     ctx.fillText((100 - i * 25) + '%', 4, y + 3);
   }
-  ctx.fillStyle = '#6b7482';
+  ctx.fillStyle = V('--chart-text', '#6b7482');
   ctx.fillText('宽 →', w - pad.r - 34, h - 8);
   ctx.save();
   ctx.translate(12, pad.t + 30);
@@ -81,7 +84,7 @@ function drawScatter(cv, pts) {
   ctx.restore();
 
   if (!pts.length) {
-    ctx.fillStyle = '#5b6472'; ctx.font = '12px sans-serif';
+    ctx.fillStyle = V('--chart-text', '#5b6472'); ctx.font = '12px sans-serif';
     ctx.fillText('没有标注数据', pad.l + 10, pad.t + ih / 2);
     return;
   }
@@ -96,7 +99,7 @@ function drawScatter(cv, pts) {
   pts.forEach(([pw, ph]) => {
     const x = pad.l + Math.min(pw / 1000, 1) * iw;
     const y = pad.t + ih - Math.min(ph / 1000, 1) * ih;
-    ctx.fillStyle = 'rgba(88,166,255,0.55)';
+    ctx.fillStyle = V('--chart-point', 'rgba(88,166,255,0.55)');
     ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
   });
 }

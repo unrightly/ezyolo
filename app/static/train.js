@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const token = new URLSearchParams(location.search).get('token') || '';
+const V = (n, fb) => (window.ezyoloTheme ? window.ezyoloTheme.cssVar(n, fb) : fb);
 
 async function api(path, opts = {}) {
   const url = new URL(path, location.origin);
@@ -110,7 +111,7 @@ function drawChart(cv, rows, keys, colors, yFmt) {
   const iw = w - pad.l - pad.r;
   const ih = h - pad.t - pad.b;
 
-  ctx.strokeStyle = '#22262e';
+  ctx.strokeStyle = V('--chart-grid', '#22262e');
   ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const y = pad.t + (ih * i) / 4;
@@ -118,7 +119,7 @@ function drawChart(cv, rows, keys, colors, yFmt) {
   }
 
   if (!rows.length) {
-    ctx.fillStyle = '#5b6472';
+    ctx.fillStyle = V('--chart-text', '#5b6472');
     ctx.font = '12px sans-serif';
     ctx.fillText('还没有数据', pad.l + 8, pad.t + ih / 2);
     return;
@@ -138,7 +139,7 @@ function drawChart(cv, rows, keys, colors, yFmt) {
   const X = i => pad.l + (n === 1 ? iw / 2 : (iw * i) / (n - 1));
   const Y = v => pad.t + ih - ((v - min) / (max - min)) * ih;
 
-  ctx.fillStyle = '#6b7482';
+  ctx.fillStyle = V('--chart-text', '#6b7482');
   ctx.font = '10px sans-serif';
   for (let i = 0; i <= 4; i++) {
     const v = max - ((max - min) * i) / 4;

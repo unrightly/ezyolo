@@ -314,8 +314,23 @@ def api_label_get():
     ds_dir = _safe_ds(ds)
     _resolve_img(ds, split, name)
     lp = _label_path(ds_dir, split, Path(name).stem)
+    boxes = _read_labels(lp)
+    # sidecar holds per-box provenance (model vs hand-drawn + confidence);
+    # it never touches the .txt so training data stays a clean YOLO file
+    mp = lp.with_suffix(".json")
+    if mp.exists():
+        try:
+            meta = json.loads(mp.read_text(encoding="utf-8"))
+        except Exception:
+            meta = []
+        for i, b in enumerate(boxes):
+            m = meta[i] if i < len(meta) and isinstance(meta[i], dict) else None
+            if m:
+                b["src"] = m.get("src") or "manual"
+                if m.get("conf") is not None:
+                    b["conf"] = m["conf"]
     return jsonify({
-        "boxes": _read_labels(lp),
+        "boxes": boxes,
         "exists": lp.exists(),
         "path": str(lp),
         "classes": _classes(ds, ds_dir),
@@ -332,7 +347,7 @@ def api_label_post():
     ds_dir = _safe_ds(ds)
     _resolve_img(ds, split, name)
     lp = _label_path(ds_dir, split, Path(name).stem)
-    clean = []
+    clean, meta = [], []
     for b in boxes:
         clean.append({
             "cls": int(b["cls"]),
@@ -341,7 +356,19 @@ def api_label_post():
             "w": min(max(float(b["w"]), 0.0), 1.0),
             "h": min(max(float(b["h"]), 0.0), 1.0),
         })
+        entry = {"src": b.get("src") or "manual"}
+        if b.get("conf") is not None:
+            entry["conf"] = round(float(b["conf"]), 3)
+        meta.append(entry)
+
     _write_labels(lp, clean)
+
+    mp = lp.with_suffix(".json")
+    if any(m["src"] == "model" for m in meta):
+        mp.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    elif mp.exists():
+        mp.unlink(missing_ok=True)
+
     return jsonify({"ok": True, "n": len(clean), "path": str(lp)})
 
 
@@ -447,7 +474,8 @@ def api_prelabel():
                 "y": round((y1 + y2) / 2 / h, 6),
                 "w": round(max(0.0, (x2 - x1) / w), 6),
                 "h": round(max(0.0, (y2 - y1) / h), 6),
-                "_conf": round(float(b.conf[0]), 3),
+                "src": "model",
+                "conf": round(float(b.conf[0]), 3),
             })
         return out, dropped
 
@@ -466,8 +494,6 @@ def api_prelabel():
         except Exception as exc:  # noqa: BLE001
             return jsonify({"ok": False, "error": f"推理失败: {str(exc)[:200]}"}), 500
         boxes, dropped = to_boxes(res)
-        for b in boxes:
-            b.pop("_conf", None)
         return jsonify({"ok": True, "boxes": boxes, "dropped": dropped,
                         "model_nc": model_nc, "ds_nc": nc, "warn": warn})
 
@@ -498,10 +524,15 @@ def api_prelabel():
         for img, res in zip(chunk, results):
             boxes, dropped = to_boxes(res)
             dropped_total += dropped
-            for b in boxes:
-                b.pop("_conf", None)
             lp = _label_path(ds_dir, split, img.stem)
             _write_labels(lp, boxes)
+            mp = lp.with_suffix(".json")
+            if boxes:
+                mp.write_text(json.dumps(
+                    [{"src": "model", "conf": b["conf"]} for b in boxes],
+                    ensure_ascii=False), encoding="utf-8")
+            elif mp.exists():
+                mp.unlink(missing_ok=True)
             written += 1
             if not boxes:
                 empty += 1
@@ -1139,6 +1170,60 @@ def api_export():
         "simplify": simplify, "dynamic": dynamic, "half": half,
         "verify": verify,
     })
+
+
+@app.post("/api/weights/delete")
+def api_weights_delete():
+    """Move one or many .pt files into .trash - never a hard delete.
+
+    Accepts {"path": "..."} or {"paths": ["...", "..."]}. Each path is
+    validated independently, so one bad entry does not block the batch.
+    """
+    import datetime
+    body = request.get_json(force=True) or {}
+    raw = body.get("paths")
+    if not isinstance(raw, list) or not raw:
+        single = (body.get("path") or "").strip()
+        raw = [single] if single else []
+    if not raw:
+        abort(400, "path or paths required")
+
+    roots = [WEIGHTS.resolve(), (ROOT / "runs").resolve()]
+    TRASH.mkdir(parents=True, exist_ok=True)
+    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    deleted, errors = [], []
+    for item in raw[:200]:
+        if not isinstance(item, str) or not item.strip():
+            errors.append({"path": str(item), "error": "empty path"})
+            continue
+        p = Path(item.strip())
+        if not p.is_absolute():
+            p = ROOT / p
+        try:
+            p = p.resolve()
+        except Exception:  # noqa: BLE001
+            errors.append({"path": item, "error": "bad path"})
+            continue
+        if not any(r == p.parent or r in p.parents for r in roots):
+            errors.append({"path": item, "error": "outside project weights/runs"})
+            continue
+        if not p.is_file() or p.suffix.lower() != ".pt":
+            errors.append({"path": item, "error": "not a .pt file"})
+            continue
+        dest = TRASH / f"{p.stem}_{ts}{p.suffix}"
+        n = 1
+        while dest.exists():
+            dest = TRASH / f"{p.stem}_{ts}_{n}{p.suffix}"
+            n += 1
+        try:
+            shutil.move(str(p), str(dest))
+            deleted.append({"name": p.name, "trash": str(dest)})
+        except Exception as exc:  # noqa: BLE001
+            errors.append({"path": item, "error": str(exc)[:120]})
+
+    return jsonify({"ok": True, "deleted": deleted, "errors": errors,
+                    "count": len(deleted)})
 
 
 @app.get("/api/weights")

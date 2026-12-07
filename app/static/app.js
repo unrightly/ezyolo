@@ -17,6 +17,21 @@ const S = {
 };
 
 const COLORS = i => `hsl(${(i * 67 + 12) % 360} 88% 58%)`;
+
+/* Canvas can't inherit CSS colours, so the theme exposes the resolved values.
+   Re-read on every switch; the values are cheap to fetch once per change. */
+const PAL = { bg: '#08090c', handle: '#ffffff', label: '#08090b' };
+function readPalette() {
+  const t = window.ezyoloTheme;
+  if (!t) return;
+  PAL.bg = t.cssVar('--canvas-bg', '#08090c');
+  PAL.handle = t.cssVar('--canvas-handle', '#ffffff');
+  PAL.label = t.cssVar('--canvas-label-fg', '#08090b');
+}
+readPalette();
+if (window.ezyoloTheme) {
+  window.ezyoloTheme.onChange(() => { readPalette(); draw(); });
+}
 const $ = id => document.getElementById(id);
 const cv = $('cv');
 const ctx = cv.getContext('2d');
@@ -73,7 +88,7 @@ function draw() {
     cv.height = Math.round(ch * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#0b0d10';
+  ctx.fillStyle = PAL.bg;
   ctx.fillRect(0, 0, cw, ch);
   if (!S.img) return;
 
@@ -86,26 +101,38 @@ function draw() {
     const r = boxScreen(b);
     const col = COLORS(b.cls);
     const isSel = i === S.sel;
+    const isModel = b.src === 'model';
+    // model predictions are dashed, hand-drawn boxes solid: you can see at a
+    // glance what still needs a human look
+    ctx.setLineDash(isModel ? [7, 4] : []);
     ctx.lineWidth = isSel ? 3 : 2;
     ctx.strokeStyle = col;
     ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.setLineDash([]);
     if (isSel) {
-      ctx.fillStyle = col + '22';
+      // NOTE: 'hsl(...)22' is not a valid colour - the assignment would be
+      // ignored and the box would keep painting with the last fillStyle
+      // (the canvas background), which is what made the interior go black.
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = col;
       ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.restore();
     }
     // label
-    const name = `${b.cls} ${S.classes[b.cls] ?? '?'}`;
+    const base = `${b.cls} ${S.classes[b.cls] ?? '?'}`;
+    const name = b.conf != null ? `${base} ${Math.round(b.conf * 100)}%` : base;
     ctx.font = '12px "Segoe UI", sans-serif';
     const tw = ctx.measureText(name).width + 8;
     ctx.fillStyle = col;
     ctx.fillRect(r.x, Math.max(r.y - 17, 0), tw, 17);
-    ctx.fillStyle = '#08090b';
+    ctx.fillStyle = PAL.label;
     ctx.fillText(name, r.x + 4, Math.max(r.y - 17, 0) + 12);
 
     if (isSel) {
       const pts = handlePoints(r);
       pts.forEach(p => {
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = PAL.handle;
         ctx.strokeStyle = col;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -370,9 +397,12 @@ function renderBoxList() {
     d.className = 'boxItem' + (i === S.sel ? ' active' : '');
     d.innerHTML = `<span class="chip" style="background:${COLORS(b.cls)}"></span>
       <span class="nm"></span>
+      <span class="tag${b.src === 'model' ? ' model' : ''}">${b.src === 'model' ? '模型' : ''}</span>
       <span class="wh">${Math.round(b.w * S.iw)}×${Math.round(b.h * S.ih)}</span>
       <span class="del" title="删除">✕</span>`;
-    d.querySelector('.nm').textContent = `${i + 1}. ${S.classes[b.cls] ?? '?'}`;
+    d.querySelector('.nm').textContent =
+      `${i + 1}. ${S.classes[b.cls] ?? '?'}`
+      + (b.conf != null ? ` ${Math.round(b.conf * 100)}%` : '');
     d.onclick = e => {
       if (e.target.classList.contains('del')) {
         pushUndo();
@@ -554,6 +584,12 @@ function drawWithPreview() {
   if (!S.drag || !S.drag.cur) return;
   const { x1, y1, x2, y2 } = S.drag.cur;
   ctx.save();
+  ctx.globalAlpha = 0.10;
+  ctx.fillStyle = COLORS(S.curClass);
+  ctx.fillRect(
+    S.ox + x1 * S.scale, S.oy + y1 * S.scale,
+    (x2 - x1) * S.scale, (y2 - y1) * S.scale);
+  ctx.globalAlpha = 1;
   ctx.setLineDash([5, 4]);
   ctx.strokeStyle = COLORS(S.curClass);
   ctx.lineWidth = 2;
@@ -683,7 +719,8 @@ async function copyPrev() {
   }));
   if (!r.boxes.length) { updateStatus('上一张没有标注'); return; }
   pushUndo();
-  S.boxes = r.boxes.map(b => ({ ...b }));
+  // copied boxes are a human action - drop the model provenance
+  S.boxes = r.boxes.map(b => ({ cls: b.cls, x: b.x, y: b.y, w: b.w, h: b.h }));
   S.dirty = true;
   renderBoxList(); renderClasses(); renderBoxCount(); draw(); updateStatus('已复制上一张标注');
 }
@@ -772,8 +809,9 @@ function dismissModal(bg) {
   bg.dataset.closing = '1';
   bg.classList.add('closing');
   const done = () => { if (bg.isConnected) bg.remove(); };
-  bg.addEventListener('animationend', done, { once: true });
-  setTimeout(done, 420);
+  // child animations bubble up, so only the scrim's own end counts
+  bg.addEventListener('animationend', e => { if (e.target === bg) done(); });
+  setTimeout(done, 320);
 }
 
 function fmtSize(n) {

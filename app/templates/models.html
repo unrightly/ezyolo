@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>模型库 · YOLO 工作台</title>
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/theme.js"></script>
 </head>
 <body>
 
 <header id="topbar">
-  <div class="brand">YOLO <span>模型库</span></div>
+  <div class="brand">YOLO</div>
   <nav class="nav">
     <a href="/">标注</a>
     <a href="/models" class="active">模型库</a>
@@ -27,6 +28,20 @@
     下完会自动用 ultralytics 加载一次，权重坏了当场就能看出来。
   </div>
   <div id="famGrid"></div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="cap"><span>已下载权重 <span id="wSummary"></span></span></div>
+    <div class="wTools">
+      <input id="wSearch" type="search" placeholder="搜索权重名，例如 smoke3 或 yolov8">
+      <button id="wClear" class="mini" hidden>清除</button>
+    </div>
+    <div class="wBar">
+      <label class="chk" style="margin:0"><input type="checkbox" id="wAll"> 全选</label>
+      <span id="wSelInfo" class="wSelInfo">已选 0</span>
+      <button id="wDelSel" class="mini danger" disabled>删除选中</button>
+    </div>
+    <div id="weightsList" class="wList"></div>
+  </div>
 
   <div class="card" style="margin-top:16px">
     <div class="head"><span class="ttl">导入本地权重</span></div>

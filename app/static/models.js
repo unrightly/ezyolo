@@ -108,6 +108,139 @@ function render() {
   });
 }
 
+var W_ALL = [];
+var W_Q = '';
+var W_SEL = new Set();
+
+function visibleWeights() {
+  var q = W_Q.trim().toLowerCase();
+  return q ? W_ALL.filter(function (w) { return w.name.toLowerCase().indexOf(q) >= 0; }) : W_ALL;
+}
+
+function syncBar() {
+  var vis = visibleWeights();
+  var sel = vis.filter(function (w) { return W_SEL.has(w.path); }).length;
+
+  var all = document.getElementById('wAll');
+  if (all) {
+    all.checked = vis.length > 0 && sel === vis.length;
+    all.indeterminate = sel > 0 && sel < vis.length;
+    all.disabled = vis.length === 0;
+  }
+  var info = document.getElementById('wSelInfo');
+  if (info) info.textContent = '已选 ' + sel;
+
+  var del = document.getElementById('wDelSel');
+  if (del) {
+    del.disabled = sel === 0;
+    if (!del.dataset.armed) del.textContent = '删除选中';
+  }
+}
+
+function renderWeights() {
+  var box = $('weightsList');
+  if (!box) return;
+
+  // a selection that is not on screen must not linger
+  var paths = {};
+  W_ALL.forEach(function (w) { paths[w.path] = 1; });
+  W_SEL.forEach(function (p) { if (!paths[p]) W_SEL.delete(p); });
+
+  var list = visibleWeights();
+  box.innerHTML = '';
+
+  if (!W_ALL.length) {
+    box.innerHTML = '<div class="wRow"><span class="wName" style="color:var(--label-3)">还没有权重</span></div>';
+    $('wSummary').textContent = '';
+    syncBar();
+    return;
+  }
+  if (!list.length) {
+    box.innerHTML = '<div class="wRow"><span class="wName" style="color:var(--label-3)">没有匹配的权重</span></div>';
+    $('wSummary').textContent = '0 / ' + W_ALL.length;
+    syncBar();
+    return;
+  }
+
+  var total = 0;
+  list.forEach(function (w) {
+    total += w.bytes;
+    var row = document.createElement('div');
+    row.className = 'wRow' + (W_SEL.has(w.path) ? ' sel' : '');
+    row.innerHTML = '<input type="checkbox" class="wPick">'
+      + '<span class="wName"></span><span class="wSrc"></span>'
+      + '<span class="wSize"></span><button class="mini">删除</button>';
+    row.querySelector('.wName').textContent = w.name;
+    row.querySelector('.wSrc').textContent = w.name.indexOf('/') >= 0 ? '训练产物' : '预训练';
+    row.querySelector('.wSize').textContent = fmtMB(w.bytes);
+
+    var pick = row.querySelector('.wPick');
+    pick.checked = W_SEL.has(w.path);
+    pick.onchange = function () {
+      if (pick.checked) W_SEL.add(w.path); else W_SEL.delete(w.path);
+      row.classList.toggle('sel', pick.checked);
+      syncBar();
+    };
+    // clicking anywhere else on the row toggles too
+    row.addEventListener('click', function (e) {
+      if (e.target === pick || e.target.tagName === 'BUTTON') return;
+      pick.checked = !pick.checked;
+      pick.dispatchEvent(new Event('change'));
+    });
+
+    var btn = row.querySelector('button.mini');
+    var armed = false, timer = null;
+    btn.onclick = async function () {
+      if (!armed) {
+        armed = true;
+        btn.textContent = '确认删除';
+        btn.classList.add('danger');
+        timer = setTimeout(function () {
+          if (!armed) return;
+          armed = false;
+          btn.textContent = '删除';
+          btn.classList.remove('danger');
+        }, 3000);
+        return;
+      }
+      clearTimeout(timer);
+      armed = false;
+      btn.disabled = true;
+      btn.textContent = '删除中…';
+      try {
+        await api('/api/weights/delete', {
+          method: 'POST', body: JSON.stringify({ paths: [w.path] }),
+        });
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '失败';
+        btn.title = e.message;
+        return;
+      }
+      W_SEL.delete(w.path);
+      await loadModels();
+    };
+    box.appendChild(row);
+  });
+
+  $('wSummary').textContent = W_Q.trim()
+    ? list.length + ' / ' + W_ALL.length + ' 个 · ' + fmtMB(total)
+    : W_ALL.length + ' 个 · ' + fmtMB(W_ALL.reduce(function (a, w) { return a + w.bytes; }, 0));
+  syncBar();
+}
+
+async function loadWeights() {
+  try {
+    const r = await api('/api/weights');
+    W_ALL = r.weights || [];
+  } catch (e) {
+    const box = $('weightsList');
+    if (box) box.innerHTML = '<div class="wRow"><span class="wName">读取失败: ' + e.message + '</span></div>';
+    return;
+  }
+  renderWeights();
+}
+
 async function loadModels() {
   DATA = await api('/api/models');
   const m = DATA.machine;
@@ -117,6 +250,7 @@ async function loadModels() {
       + (m.torch ? ` · torch ${m.torch.torch}` : '');
   }
   render();
+  loadWeights();
 }
 
 function startDownload(fam, size) {
@@ -211,6 +345,83 @@ async function upload(file) {
 
 (async function boot() {
   bindUpload();
+
+  var search = document.getElementById('wSearch');
+  if (search) {
+    search.addEventListener('input', function () {
+      W_Q = search.value;
+      W_SEL.clear();                 // filtered-out rows must not stay selected
+      var clear = document.getElementById('wClear');
+      if (clear) clear.hidden = !W_Q;
+      renderWeights();
+    });
+    search.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { search.value = ''; search.dispatchEvent(new Event('input')); }
+    });
+  }
+  var clearBtn = document.getElementById('wClear');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      search.value = '';
+      search.dispatchEvent(new Event('input'));
+      search.focus();
+    });
+  }
+
+  var all = document.getElementById('wAll');
+  if (all) {
+    all.addEventListener('change', function () {
+      var vis = visibleWeights();
+      if (all.checked) vis.forEach(function (w) { W_SEL.add(w.path); });
+      else W_SEL.clear();
+      renderWeights();
+    });
+  }
+
+  var delSel = document.getElementById('wDelSel');
+  if (delSel) {
+    var armed = false, timer = null;
+    delSel.addEventListener('click', async function () {
+      var vis = visibleWeights().filter(function (w) { return W_SEL.has(w.path); });
+      if (!vis.length) return;
+
+      if (!armed) {                  // two-step: nothing is destroyed on the first click
+        armed = true;
+        delSel.dataset.armed = '1';
+        delSel.textContent = '确认删除 ' + vis.length + ' 项';
+        timer = setTimeout(function () {
+          armed = false;
+          delete delSel.dataset.armed;
+          delSel.textContent = '删除选中';
+          syncBar();
+        }, 3000);
+        return;
+      }
+
+      clearTimeout(timer);
+      armed = false;
+      delete delSel.dataset.armed;
+      delSel.disabled = true;
+      delSel.textContent = '删除中…';
+      try {
+        var r = await api('/api/weights/delete', {
+          method: 'POST',
+          body: JSON.stringify({ paths: vis.map(function (w) { return w.path; }) }),
+        });
+        vis.forEach(function (w) { W_SEL.delete(w.path); });
+        await loadModels();
+        if (r.errors && r.errors.length) {
+          delSel.textContent = '部分失败';
+          delSel.title = r.errors.map(function (e) { return e.path + ': ' + e.error; }).join(' | ');
+        }
+      } catch (e) {
+        delSel.disabled = false;
+        delSel.textContent = '失败';
+        delSel.title = e.message;
+      }
+    });
+  }
+
   try {
     await loadModels();
   } catch (e) {
